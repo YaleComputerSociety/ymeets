@@ -35,6 +35,10 @@ export default function LocationChart({
 
   function handleRowClick(loc: string) {
 
+    if (!checkIfAdmin() || selectionMade) {
+      return;
+    }
+    
     setBuilding(loc);
     setShowInput (true);
     setIsClicked(true);
@@ -94,7 +98,7 @@ export default function LocationChart({
                 >
                   {loc}
                 </span>
-                {showInput && building === loc ? (
+                {showInput && building === loc && checkIfAdmin() && !selectionMade ? (
                   <button
                     className="bg-primary text-white py-0.5 px-2 rounded text-xs font-medium hover:bg-blue-600 transition-colors flex-shrink-0"
                     type="button"
