@@ -12,7 +12,7 @@ describe('parse', () => {
   /**
    * A date string that is guaranteed to be Date.parse-valid, as defined by the spec.
    */
-  const validDateString = new Date().toISOString();
+  const validDateString = '2026-11-30T15:54:02.798Z';
 
   it('rejects invalid events', () => {
     const rawEvents = [
