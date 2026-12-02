@@ -19,11 +19,6 @@ import {
   IconBook,
   IconHome,
   IconUsers,
-  IconToolsKitchen2,
-  IconMoodSmile,
-  IconFlask,
-  IconTrophy,
-  IconUsersGroup
 } from '@tabler/icons-react';
 import { useAuth } from '../../backend/authContext';
 import { useTheme } from '../../contexts/ThemeContext';
