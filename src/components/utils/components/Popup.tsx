@@ -10,7 +10,7 @@ export const Popup = ({
   return (
     <>
       {isOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto">
+        <div className="fixed inset-0 z-[100] overflow-y-auto">
           <div className="flex items-center justify-center min-h-screen">
             <div
               className="fixed inset-0 bg-black opacity-50"

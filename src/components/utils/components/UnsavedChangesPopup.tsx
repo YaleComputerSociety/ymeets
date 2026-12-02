@@ -66,7 +66,7 @@ export default function UnsavedChangesPopup({
   return (
     <div
       ref={rootRef}
-      className="fixed inset-0 z-50 flex items-center justify-center"
+      className="fixed inset-0 z-[100] flex items-center justify-center"
     >
       <div
         className={`absolute inset-0 bg-black/40 transition-opacity duration-300 ${

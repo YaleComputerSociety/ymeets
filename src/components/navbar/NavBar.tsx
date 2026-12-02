@@ -1,13 +1,12 @@
 import NavLogo from './NavLogo';
 import { checkIfLoggedIn, getAccountName } from '../../backend/events';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../../backend/firebase';
 import TutorialModal from '../utils/components/TutorialModal/TutorialModal';
 
 import {
-  IconMenu2,
   IconGridDots,
   IconInfoCircle,
   IconCalendarEvent,
@@ -18,12 +17,6 @@ import {
   IconSun,
   IconBook,
   IconHome,
-  IconUsers,
-  IconToolsKitchen2,
-  IconMoodSmile,
-  IconFlask,
-  IconTrophy,
-  IconUsersGroup
 } from '@tabler/icons-react';
 import { useAuth } from '../../backend/authContext';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -61,6 +54,24 @@ export default function NavBar() {
 
   const [showTutorial, setTutorial] = useState(false);
 
+  // Publish the sticky navbar's height (incl. the mobile Welcome strip) as
+  // --navbar-h so other sticky headers can sit just below it.
+  const navRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const update = () =>
+      root.style.setProperty('--navbar-h', `${el.offsetHeight}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--navbar-h');
+    };
+  }, []);
+
   const handleGearClick = () => {
     if (menuState === 'closed') {
       setProductMenuOpen(false);
@@ -75,12 +86,14 @@ export default function NavBar() {
     return onAuthStateChanged(auth, () => {
       const fullName = getAccountName().trim();
 
-      const userInitials = fullName
-        .split(/\s+/)
-        .filter(Boolean)
-        .map((part) => part[0])
-        .join('')
-        .toUpperCase();
+      // First + last initial only; Array.from keeps emoji/surrogate pairs whole.
+      const parts = fullName.split(/\s+/).filter(Boolean);
+      const firstChar = (s: string) => Array.from(s)[0] ?? '';
+      const userInitials = (
+        parts.length > 1
+          ? firstChar(parts[0]) + firstChar(parts[parts.length - 1])
+          : firstChar(parts[0] ?? '')
+      ).toUpperCase();
 
       setInitials(userInitials);
 
@@ -138,17 +151,13 @@ export default function NavBar() {
 
   return (
     <>
-    {showTutorial && (
-      <TutorialModal
-        isOpen={!!showTutorial}
-        onClose={() => setTutorial(false)}
-      />
-    )}
-
-      <div className="sticky top-0 z-50 flex flex-col w-full items-center">
-        <div className="flex bg-secondary_background dark:bg-secondary_background-dark rounded-xl h-16 w-[94%] px-5 sm:px-8 items-center justify-between shadow-lg">
+      <div
+        ref={navRef}
+        className="sticky top-0 z-[60] flex flex-col w-full items-center"
+      >
+        <div className="flex bg-secondary_background dark:bg-secondary_background-dark rounded-xl h-16 w-[94%] px-3 sm:px-8 items-center justify-between shadow-lg">
           <NavLogo />
-          <div className="flex items-center space-x-4">
+          <div className="flex shrink-0 items-center space-x-2 sm:space-x-4">
             <div onClick={toggleTheme}>
               {theme === 'dark' ? (
                 <IconMoonFilled
@@ -178,7 +187,7 @@ export default function NavBar() {
               {checkIfLoggedIn() ? (
                 <a
                   href="#"
-                  className="flex items-center px-4 text-text dark:text-text-dark hover:text-primary transition hover:scale-105"
+                  className="flex items-center px-1 sm:px-4 text-text dark:text-text-dark hover:text-primary transition hover:scale-105"
                   onClick={(e) => {
                     e.preventDefault();
                     nav('/useraccount');
@@ -193,7 +202,7 @@ export default function NavBar() {
               ) : (
                 <a
                   href="#"
-                  className="flex items-center px-4 text-text dark:text-text-dark hover:text-primary transition hover:scale-105"
+                  className="flex items-center px-1 sm:px-4 text-text dark:text-text-dark hover:text-primary transition hover:scale-105"
                   onClick={(e) => {
                     e.preventDefault();
                     login();
@@ -369,7 +378,7 @@ export default function NavBar() {
                 className="menu-button flex items-center"
                 onClick={handleGearClick}
               >
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-white font-semibold text-sm">
+                <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-primary text-white font-semibold text-sm">
                   {initials || '?'}
                 </div>
               </button>
@@ -467,6 +476,12 @@ export default function NavBar() {
           </div>
         )}
       </div>
+      {showTutorial && (
+        <TutorialModal
+          isOpen={!!showTutorial}
+          onClose={() => setTutorial(false)}
+        />
+      )}
       <div className="h-8 md:h-10"></div>
     </>
   );

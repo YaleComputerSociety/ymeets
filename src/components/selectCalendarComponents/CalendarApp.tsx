@@ -179,7 +179,7 @@ export default function Calendar({
     onMouseLeave={handleStopHover}
     ref={ref}
     >
-      <div className="sticky top-0 flex justify-between items-center lg:mr-5 lg:ml-5 ml-0 mr-0 bg-white dark:bg-secondary_background-dark rounded-t-lg z-30 p-0">
+      <div className="sticky top-[var(--navbar-h,0px)] flex justify-between items-center lg:mr-5 lg:ml-5 ml-0 mr-0 bg-white dark:bg-secondary_background-dark rounded-t-lg z-30 p-0">
         {currentStartPage !== 0 ? (
           <IconArrowLeft
             onClick={handlePrev}
