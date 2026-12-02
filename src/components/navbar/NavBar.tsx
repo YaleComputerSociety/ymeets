@@ -8,6 +8,7 @@ import TutorialModal from '../utils/components/TutorialModal/TutorialModal';
 
 import {
   IconMenu2,
+  IconGridDots,
   IconInfoCircle,
   IconCalendarEvent,
   IconLogin2,
@@ -17,6 +18,12 @@ import {
   IconSun,
   IconBook,
   IconHome,
+  IconUsers,
+  IconToolsKitchen2,
+  IconMoodSmile,
+  IconFlask,
+  IconTrophy,
+  IconUsersGroup
 } from '@tabler/icons-react';
 import { useAuth } from '../../backend/authContext';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -29,6 +36,8 @@ export default function NavBar() {
   const { theme, toggleTheme } = useTheme();
   const [name, setName] = useState('');
   const [menuState, setMenuState] = useState('closed');
+  const [productMenuOpen, setProductMenuOpen] = useState(false);
+  const [initials,setInitials] = useState('');
 
   const nav = useNavigate();
   const location = useLocation();
@@ -54,6 +63,7 @@ export default function NavBar() {
 
   const handleGearClick = () => {
     if (menuState === 'closed') {
+      setProductMenuOpen(false);
       setMenuState('opening');
       setTimeout(() => setMenuState('open'), 10);
     } else {
@@ -63,7 +73,18 @@ export default function NavBar() {
 
   useEffect(() => {
     return onAuthStateChanged(auth, () => {
-      let obtainedName = getAccountName().split(' ')[0];
+      const fullName = getAccountName().trim();
+
+      const userInitials = fullName
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((part) => part[0])
+        .join('')
+        .toUpperCase();
+
+      setInitials(userInitials);
+
+      let obtainedName = fullName.split(' ')[0];
 
       if (obtainedName.length >= 11) {
         setName(obtainedName.slice(0, 10) + '...');
@@ -74,25 +95,46 @@ export default function NavBar() {
   });
 
   useEffect(() => {
-    if (menuState === 'open') {
+    if (menuState === 'open' || productMenuOpen) {
       const handleClickOutside = (event: MouseEvent) => {
+        const target = event.target as Node;
+
+        // Existing initials menu
         const menuButton = document.querySelector('.menu-button');
         const menuDropdown = document.getElementById('menu-dropdown');
+
         if (
+          menuState === 'open' &&
           menuDropdown &&
-          !menuDropdown.contains(event.target as Node) &&
+          !menuDropdown.contains(target) &&
           menuButton &&
-          !menuButton.contains(event.target as Node)
+          !menuButton.contains(target)
         ) {
           setMenuState('closed');
         }
+
+        // Waffle product menu
+        const productButton = document.querySelector('.product-menu-button');
+        const productDropdown = document.getElementById('product-menu-dropdown');
+
+        if (
+          productMenuOpen &&
+          productDropdown &&
+          !productDropdown.contains(target) &&
+          productButton &&
+          !productButton.contains(target)
+        ) {
+          setProductMenuOpen(false);
+        }
       };
+
       document.addEventListener('mousedown', handleClickOutside);
+
       return () => {
         document.removeEventListener('mousedown', handleClickOutside);
       };
     }
-  }, [menuState]);
+  }, [menuState, productMenuOpen]);
 
   return (
     <>
@@ -103,7 +145,7 @@ export default function NavBar() {
       />
     )}
 
-      <div className="flex flex-col w-full pt-6 justify-center z-40 items-center">
+      <div className="sticky top-0 z-50 flex flex-col w-full items-center">
         <div className="flex bg-secondary_background dark:bg-secondary_background-dark rounded-xl h-16 w-[94%] px-5 sm:px-8 items-center justify-between shadow-lg">
           <NavLogo />
           <div className="flex items-center space-x-4">
@@ -167,29 +209,185 @@ export default function NavBar() {
             </div>
             <div className="relative">
               <button
+                className="product-menu-button flex items-center text-text dark:text-text-dark hover:text-primary transition hover:scale-110"
+                onClick={() => {
+                  setProductMenuOpen(!productMenuOpen);
+                  setMenuState('closed');
+                }}
+                aria-label="Y/CS Products"
+              >
+                <IconGridDots size={30} />
+              </button>
+
+              {productMenuOpen && (
+              <div id="product-menu-dropdown" className="absolute right-0 mt-3 w-72 rounded-xl bg-white dark:bg-secondary_background-dark shadow-lg ring-1 ring-black ring-opacity-5 z-[9999] p-4">
+
+                <div className="grid grid-cols-3 gap-3">
+                  {/* Ymeets */}
+                  <a
+                    href="https://ymeets.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex flex-col items-center gap-2 p-2 rounded-lg hover:bg-primary/10 cursor-pointer"
+                  >
+                    <img
+                      src="/logos/ymeets.png"
+                      alt="ymeets"
+                      className="h-10 w-10 object-contain rounded-sm"
+                    />
+                    <span className="text-xs text-center text-black dark:text-white">
+                      Ymeets
+                    </span>
+                  </a>
+                  {/* CourseTable */}
+                  <a
+                    href="https://coursetable.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex flex-col items-center gap-2 p-2 rounded-lg hover:bg-primary/10 cursor-pointer"
+                  >
+                    <img
+                      src="/logos/coursetable.png"
+                      alt="CourseTable"
+                      className="h-10 w-10 object-contain"
+                    />
+                    <span className="text-xs text-center text-black dark:text-white">CourseTable</span>
+                  </a>
+
+                  {/* Yalies */}
+                  <a
+                    href="https://yalies.io"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex flex-col items-center gap-2 p-2 rounded-lg hover:bg-primary/10 cursor-pointer"
+                  >
+                    <img
+                      src="/logos/yalies.png"
+                      alt="Yalies"
+                      className="h-10 w-10 object-contain"
+                    />
+                    <span className="text-xs text-center text-black dark:text-white">Yalies</span>
+                  </a>
+
+                  {/* YaleMeals */}
+                  <a
+                    href="https://apps.apple.com/us/app/yalemeals/id6755962674"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex flex-col items-center gap-2 p-2 rounded-lg hover:bg-primary/10 cursor-pointer"
+                  >
+                    <img
+                      src="/logos/yalemeals.png"
+                      alt="YaleMeals"
+                      className="h-10 w-10 object-contain"
+                    />
+                    <span className="text-xs text-center text-black dark:text-white">YaleMeals</span>
+                  </a>
+
+                  {/* Yalemoji */}
+                  <a
+                    href="https://www.yalemoji.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex flex-col items-center gap-2 p-2 rounded-lg hover:bg-primary/10 cursor-pointer"
+                  >
+                    <img
+                      src="/logos/yalemoji.png"
+                      alt="Yalemoji"
+                      className="h-10 w-10 object-contain rounded-xl"
+                    />
+                    <span className="text-xs text-center text-black dark:text-white">Yalemoji</span>
+                  </a>
+
+                  {/* y/labs */}
+                  <a
+                    href="https://yalelabs.io"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex flex-col items-center gap-2 p-2 rounded-lg hover:bg-primary/10 cursor-pointer"
+                  >
+                    <img
+                      src="/logos/ylabs.png"
+                      alt="y/labs"
+                      className="h-10 w-10 object-contain"
+                    />
+                    <span className="text-xs text-center text-black dark:text-white">y/labs</span>
+                  </a>
+
+                  {/* YaleIMs */}
+                  <a
+                    href="https://yaleims.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex flex-col items-center gap-2 p-2 rounded-lg hover:bg-primary/10 cursor-pointer"
+                  >
+                    <img
+                      src="/logos/yaleims.png"
+                      alt="YaleIMs"
+                      className="h-10 w-10 object-contain"
+                    />
+                    <span className="text-xs text-center text-black dark:text-white">YaleIMs</span>
+                  </a>
+
+                  {/* YaleClubs */}
+                  <a
+                    href="https://yaleclubs.io"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex flex-col items-center gap-2 p-2 rounded-lg hover:bg-primary/10 cursor-pointer"
+                  >
+                    <img
+                      src="/logos/yaleclubs.svg"
+                      alt="YaleClubs"
+                      className="h-10 w-10 object-contain"
+                    />
+                    <span className="text-xs text-center text-black dark:text-white">YaleClubs</span>
+                  </a>
+                </div>
+
+                {/* Footer */}
+                <div className="border-t border-outline mt-3 pt-3 text-center">
+                  <span className="text-xs text-text dark:text-text-dark">
+                    ymeets is a{' '}
+                    <a
+                      href="https://yalecomputersociety.org"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-500 hover:text-blue-500 underline transition-colors"
+                    >
+                      y/cs
+                    </a>{' '}
+                    product
+                  </span>
+                </div>
+
+              </div>
+            )}
+            </div>
+            <div className="relative">
+              <button
                 className="menu-button flex items-center"
                 onClick={handleGearClick}
               >
-                <IconMenu2
-                  className="text-text dark:text-text-dark hover:text-primary transition hover:scale-110"
-                  size={30}
-                />
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-white font-semibold text-sm">
+                  {initials || '?'}
+                </div>
               </button>
               {menuState !== 'closed' && (
                 <div
                   id="menu-dropdown"
-                  className={`absolute z-[9999] mt-2 w-44 rounded-md shadow-lg bg-white dark:bg-secondary_background-dark ring-1 ring-black ring-opacity-5 right-0 transition-all duration-200 ease-out transform origin-top-right 
+                  className={`absolute z-[9999] mt-2 w-56 rounded-xl shadow-lg bg-white dark:bg-secondary_background-dark ring-1 ring-black ring-opacity-5 right-0 transition-all duration-200 ease-out transform origin-top-right 
                                     ${menuState === 'opening' ? 'scale-95 opacity-0' : 'scale-100 opacity-100'}`}
                 >
                   <div
-                    className="py-1 border border-gray-400 rounded-lg"
+                    className="p-2 rounded-xl"
                     role="menu"
                     aria-orientation="vertical"
                     aria-labelledby="options-menu"
                   >
                     <a
                       href="#"
-                      className="flex items-center justify-start px-4 py-2 text-sm text-gray-700 dark:text-text-dark hover:bg-primary hover:text-white transition-colors duration-200"
+                      className="flex items-center justify-start gap-3 px-4 py-3 text-sm text-gray-700 dark:text-text-dark hover:bg-primary hover:text-white transition-colors duration-200 rounded-lg mx-1"
                       onClick={(e) => {
                         e.preventDefault();
                         setTutorial(true);
@@ -203,7 +401,7 @@ export default function NavBar() {
 
                     <a
                       href="#"
-                      className="flex items-center justify-start px-4 py-2 text-sm text-gray-700 dark:text-text-dark hover:bg-primary hover:text-white transition-colors duration-200"
+                      className="flex items-center justify-start gap-3 px-4 py-3 text-sm text-gray-700 dark:text-text-dark hover:bg-primary hover:text-white transition-colors duration-200 rounded-lg mx-1"
                       onClick={(e) => {
                         e.preventDefault();
                         nav('/home');
@@ -217,7 +415,7 @@ export default function NavBar() {
 
                     <a
                       href="#"
-                      className="flex items-center justify-start px-4 py-2 text-sm text-gray-700 dark:text-text-dark hover:bg-primary hover:text-white transition-colors duration-200"
+                      className="flex items-center justify-start gap-3 px-4 py-3 text-sm text-gray-700 dark:text-text-dark hover:bg-primary hover:text-white transition-colors duration-200 rounded-lg mx-1"
                       onClick={(e) => {
                         e.preventDefault();
                         nav('/about-us');
@@ -232,7 +430,7 @@ export default function NavBar() {
                       href="https://ymeets.canny.io"
                       rel="noopener noreferrer"
                       target="_blank"
-                      className="flex items-center justify-start px-4 py-2 text-sm text-gray-700 dark:text-text-dark hover:bg-primary hover:text-white transition-colors duration-200"
+                      className="flex items-center justify-start gap-3 px-4 py-3 text-sm text-gray-700 dark:text-text-dark hover:bg-primary hover:text-white transition-colors duration-200 rounded-lg mx-1"
                       onClick={() => {
                         setMenuState('closed');
                       }}
@@ -244,7 +442,7 @@ export default function NavBar() {
                         <div className="border-t border-gray-200"></div>
                         <a
                           href="#"
-                          className="flex items-center justify-start px-4 py-2 text-sm text-gray-700 dark:text-text-dark hover:bg-primary hover:text-white transition-colors duration-200"
+                          className="flex items-center justify-start gap-3 px-4 py-3 text-sm text-gray-700 dark:text-text-dark hover:bg-primary hover:text-white transition-colors duration-200 rounded-lg mx-1"
                           onClick={(e) => {
                             e.preventDefault();
                             setMenuState('closed');
