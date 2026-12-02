@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { checkIfAdmin } from '../../backend/events';
 import { Location } from '../../types';
 
@@ -25,6 +25,8 @@ export default function LocationChart({
   const [isClicked, setIsClicked] = useState(selectedLocation !== '');
   const [showInput, setShowInput] = useState(false);
   const [building, setBuilding] = useState('');
+  // Pointer type of the last press; click events don't report it in every browser.
+  const lastPointerType = useRef('');
 
   const combined = locationOptions.map((loc: any, idx: any) => {
     return { location: loc, votes: locationVotes[idx] };
@@ -39,13 +41,8 @@ export default function LocationChart({
     }
 
     setBuilding(loc);
-
-    if (showInput) {
-      setShowInput(false);
-      setIsClicked(true);
-    } else {
-      setShowInput(true);
-    }
+    setShowInput(true);
+    setIsClicked(true);
   }
 
   function getBookingLink(building: string): string {
@@ -82,7 +79,27 @@ export default function LocationChart({
             {locationOptions?.map((loc: Location, idx: number) => (
               <div
                 key={idx}
-                onClick={() => handleRowClick(loc)}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === 'mouse') handleRowClick(loc);
+                }}
+                onPointerLeave={(e) => {
+                  if (e.pointerType === 'mouse') setShowInput(false);
+                }}
+                onPointerDown={(e) => {
+                  lastPointerType.current = e.pointerType;
+                }}
+                onClick={() => {
+                  // Mouse clicks only open (hover handles closing); taps toggle.
+                  if (lastPointerType.current === 'mouse') {
+                    handleRowClick(loc);
+                    return;
+                  }
+                  if (showInput && building === loc) {
+                    setShowInput(false);
+                  } else {
+                    handleRowClick(loc);
+                  }
+                }}
                 className={`flex items-center justify-between px-2 py-1.5 rounded text-sm cursor-pointer transition-colors ${
                   checkIfAdmin() && !selectionMade
                     ? 'hover:bg-gray-100 dark:hover:bg-gray-700'
@@ -99,13 +116,20 @@ export default function LocationChart({
                 >
                   {loc}
                 </span>
-                {showInput && building === loc ? (
+                {showInput &&
+                building === loc &&
+                checkIfAdmin() &&
+                !selectionMade ? (
                   <button
                     className="bg-primary text-white py-0.5 px-2 rounded text-xs font-medium hover:bg-blue-600 transition-colors flex-shrink-0"
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      window.open(getBookingLink(building), '_blank');
+                      window.open(
+                        getBookingLink(building),
+                        '_blank',
+                        'noopener,noreferrer'
+                      );
                     }}
                   >
                     Book
