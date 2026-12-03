@@ -182,6 +182,19 @@ describe('events', () => {
     );
   });
 
+  it('works: the admin schedules the meeting and marks late requests added', async () => {
+    const db = google(ADMIN);
+    await assertSucceeds(
+      updateDoc(doc(db, 'events', EVENT), {
+        'details.chosenStartDate': new Date(),
+        'details.chosenEndDate': new Date(),
+        'details.invitedEmails': ['alice@yale.edu'],
+      })
+    );
+    await assertSucceeds(updateDoc(doc(db, 'events', EVENT), { 'details.invitedEmails': arrayUnion('x@yale.edu') }));
+    await assertSucceeds(updateDoc(doc(db, 'events', EVENT), { 'details.emailAdminLateRequests': false }));
+  });
+
   it('blocks: a non-admin renaming the event or changing its dates', async () => {
     const db = google(MALLORY);
     await assertFails(updateDoc(doc(db, 'events', EVENT), { 'details.name': 'pwned' }));
@@ -242,6 +255,14 @@ describe('participants', () => {
     batch.update(doc(db, 'events', EVENT), { participants: arrayUnion(MALLORY) });
     batch.delete(part(db, EVENT, 'Bob'));
     await assertSucceeds(batch.commit());
+  });
+
+  it('works: a Google user asks to be added to the calendar invite', async () => {
+    await assertSucceeds(
+      updateDoc(part(google(ALICE), EVENT, ALICE), {
+        inviteRequestedAt: new Date(), email: 'alice@yale.edu',
+      })
+    );
   });
 
   it('works: the admin remaps someone\'s availability', async () => {

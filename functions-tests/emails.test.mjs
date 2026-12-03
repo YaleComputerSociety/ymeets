@@ -150,6 +150,38 @@ describe('notifyAdminOfResponse', () => {
   });
 });
 
+describe('notifyAdminOfInviteRequest', () => {
+  beforeEach(() => seed());
+
+  async function update(path, data) {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), ...path), data, { merge: true });
+    });
+  }
+  const requestInvite = () =>
+    update(['events', EVENT, 'participants', alice.uid], { inviteRequestedAt: new Date() });
+
+  it('emails the admin when someone asks to be added', async () => {
+    await requestInvite();
+    assert.deepEqual(await alice.call('notifyAdminOfInviteRequest', { eventId: EVENT }), { sent: 1 });
+  });
+
+  it('does nothing when the admin turned late requests off', async () => {
+    await requestInvite();
+    await update(['events', EVENT], { details: { emailAdminLateRequests: false } });
+    const result = await alice.call('notifyAdminOfInviteRequest', { eventId: EVENT });
+    assert.deepEqual(result, { sent: 0, reason: 'notifications-off' });
+  });
+
+  it('blocks callers who have not asked, and guests', async () => {
+    await rejectsWith(alice.call('notifyAdminOfInviteRequest', { eventId: EVENT }), 'failed-precondition');
+    await rejectsWith(
+      (await guest()).call('notifyAdminOfInviteRequest', { eventId: EVENT }),
+      'unauthenticated'
+    );
+  });
+});
+
 describe('sendEventInvites', () => {
   beforeEach(() => seed());
   const emails = (count) => Array.from({ length: count }, (_, i) => `p${i}@example.com`);

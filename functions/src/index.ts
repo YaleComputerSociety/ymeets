@@ -16,6 +16,10 @@ import {
   invitationEmailHtml,
   invitationEmailSubject,
 } from "./templates/invitation";
+import {
+  inviteRequestedEmail,
+  inviteRequestedSubject,
+} from "./templates/inviteRequested";
 
 initializeApp();
 const db = getFirestore();
@@ -64,6 +68,7 @@ interface EventDoc {
     name?: string;
     adminAccountId?: string;
     emailAdmin?: boolean;
+    emailAdminLateRequests?: boolean;
     mode?: string;
   };
 }
@@ -143,6 +148,33 @@ async function deliver(
 }
 
 /**
+ * Rate limit for emails to an event's admin: one per sender key per cooldown, and a daily cap
+ * per event. Returns false when the email should be skipped.
+ */
+async function claimAdminNotification(eventId: string, senderKey: string): Promise<boolean> {
+  const limitsRef = db.collection(LIMITS_COLLECTION).doc(eventId);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(limitsRef);
+    const limits = (snap.data() ?? {}) as LimitsDoc;
+    const sameDay = limits.day === today();
+    const notifyCount = sameDay ? limits.notifyCount ?? 0 : 0;
+    const lastNotified = limits.lastNotified ?? {};
+    const now = Date.now();
+
+    if (now - (lastNotified[senderKey] ?? 0) < NOTIFY_COOLDOWN_MS) return false;
+    if (notifyCount >= MAX_NOTIFICATIONS_PER_EVENT_PER_DAY) return false;
+
+    tx.set(limitsRef, {
+      day: today(),
+      notifyCount: notifyCount + 1,
+      inviteCount: sameDay ? limits.inviteCount ?? 0 : 0,
+      lastNotified: { ...lastNotified, [senderKey]: now },
+    });
+    return true;
+  });
+}
+
+/**
  * Emails the event's admin when someone saves their availability, if the admin turned
  * notifications on. The server looks up the admin's address; callers never see it.
  */
@@ -188,31 +220,9 @@ export const notifyAdminOfResponse = onCall<NotifyAdminData>(
     }
     const participantName = String(row.get("name") || "Someone");
 
-    // Rate limits: one email per participant per cooldown, and a daily cap per event
-    const limitsRef = db.collection(LIMITS_COLLECTION).doc(eventId);
-    const allowed = await db.runTransaction(async (tx) => {
-      const snap = await tx.get(limitsRef);
-      const limits = (snap.data() ?? {}) as LimitsDoc;
-      const sameDay = limits.day === today();
-      const notifyCount = sameDay ? limits.notifyCount ?? 0 : 0;
-      const lastNotified = limits.lastNotified ?? {};
-      const now = Date.now();
-
-      if (now - (lastNotified[participantKey] ?? 0) < NOTIFY_COOLDOWN_MS) return false;
-      if (notifyCount >= MAX_NOTIFICATIONS_PER_EVENT_PER_DAY) return false;
-
-      tx.set(limitsRef, {
-        day: today(),
-        notifyCount: notifyCount + 1,
-        inviteCount: sameDay ? limits.inviteCount ?? 0 : 0,
-        lastNotified: { ...lastNotified, [participantKey]: now },
-      });
-      return true;
-    });
-    if (!allowed) {
+    if (!(await claimAdminNotification(eventId, participantKey))) {
       return { sent: 0, reason: "rate-limited" };
     }
-
     const adminEmail = (await getAuth().getUser(adminId)).email;
     if (!adminEmail) {
       return { sent: 0, reason: "admin-has-no-email" };
@@ -230,6 +240,57 @@ export const notifyAdminOfResponse = onCall<NotifyAdminData>(
       }),
       eventId
     );
+    return { sent: 1 };
+  }
+);
+
+/**
+ * Emails the event's admin when a Google user asks to be added to the scheduled meeting's
+ * calendar invite. On unless the admin turned late-request emails off.
+ */
+export const notifyAdminOfInviteRequest = onCall<{ eventId: string }>(
+  { secrets: [resendApiKey] },
+  async (request): Promise<EmailResult> => {
+    if (!request.auth || !isRealAccount(request)) {
+      throw new HttpsError("unauthenticated", "Sign in with Google to ask for an invite.");
+    }
+    const uid = request.auth.uid;
+    const eventId = requireEventId(request.data?.eventId);
+    const details = (await loadEvent(eventId)).details ?? {};
+    const adminId = details.adminAccountId ?? "";
+
+    if (details.mode === "lite" || !adminId || details.emailAdminLateRequests === false) {
+      return { sent: 0, reason: "notifications-off" };
+    }
+    if (adminId === uid) {
+      return { sent: 0, reason: "admin-self" };
+    }
+
+    // The caller must actually have asked (requestInvite sets this on their own row)
+    const row = await db
+      .collection("events").doc(eventId)
+      .collection("participants").doc(uid)
+      .get();
+    if (!row.exists || !row.get("inviteRequestedAt")) {
+      throw new HttpsError("failed-precondition", "No invite request found for this event.");
+    }
+
+    if (!(await claimAdminNotification(eventId, `invite:${uid}`))) {
+      return { sent: 0, reason: "rate-limited" };
+    }
+    const adminEmail = (await getAuth().getUser(adminId)).email;
+    if (!adminEmail) {
+      return { sent: 0, reason: "admin-has-no-email" };
+    }
+
+    // The template escapes these itself. The email comes from the verified sign-in.
+    const data = {
+      participantName: String(row.get("name") || request.auth.token.name || "Someone"),
+      participantEmail: String(request.auth.token.email || ""),
+      eventTitle: details.name ?? "your event",
+      eventUrl: `${SITE_URL}/dashboard/${eventId}`,
+    };
+    await deliver([adminEmail], inviteRequestedSubject(data), inviteRequestedEmail(data), eventId);
     return { sent: 1 };
   }
 );

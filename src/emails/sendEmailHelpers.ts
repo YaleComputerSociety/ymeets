@@ -32,6 +32,27 @@ export async function notifyAdminOfNewResponse(
   }
 }
 
+/** Emails the event's creator that the signed-in user asked to be added to the calendar invite. */
+export async function notifyAdminOfInviteRequest(
+  adminAccountId: string,
+  eventId: string
+): Promise<void> {
+  // Lite events have no admin to notify
+  if (!adminAccountId) {
+    return;
+  }
+
+  try {
+    const notify = httpsCallable<{ eventId: string }, EmailResult>(
+      getFunctions(),
+      'notifyAdminOfInviteRequest'
+    );
+    await notify({ eventId });
+  } catch (error) {
+    console.error('Failed to send invite request email:', error);
+  }
+}
+
 /**
  * Emails invitations to an event. Only the event's creator can send them.
  * @returns how many invitations were sent
