@@ -4,15 +4,11 @@ import InviteModal from './InviteModal';
 
 type InviteButtonProps = {
   eventCode: string;
-  eventTitle: string;
-  senderName: string;
   className?: string;
 };
 
 export default function InviteButton({
   eventCode,
-  eventTitle,
-  senderName,
   className = '',
 }: InviteButtonProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -34,8 +30,6 @@ export default function InviteButton({
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         eventCode={eventCode}
-        eventTitle={eventTitle}
-        senderName={senderName}
       />
     </>
   );
