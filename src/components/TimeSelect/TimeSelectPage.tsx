@@ -524,7 +524,6 @@ function TimeSelectPage({
           getWorkingEvent().details.adminAccountId,
           getAccountId(),
           getAccountName(),
-          getWorkingEvent().details.name,
           getWorkingEvent().publicId
         );
       }

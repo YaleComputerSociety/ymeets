@@ -2,8 +2,6 @@ import { useState } from 'react';
 import {
   canCurrentUserRequestInvite,
   clearChosenTime,
-  getAccountEmail,
-  getAccountName,
   getChosenDayAndTime,
   getChosenLocation,
   getEmailAdminLateRequests,
@@ -79,13 +77,7 @@ export default function MeetingScheduledCard({
       await requestInvite(finalizedSelection);
       const event = getWorkingEvent();
       if (getEmailAdminLateRequests()) {
-        notifyAdminOfInviteRequest(
-          event.details.adminAccountId,
-          getAccountName(),
-          getAccountEmail(),
-          event.details.name,
-          event.publicId
-        );
+        notifyAdminOfInviteRequest(event.details.adminAccountId, event.publicId);
       }
     }, 'Could not send your request. Please try again.');
 

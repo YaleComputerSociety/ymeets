@@ -300,8 +300,6 @@ export default function SharedSidebar({
               {isAdmin && (
                 <InviteButton
                   eventCode={code || ''}
-                  eventTitle={eventName}
-                  senderName={getAccountName()}
                   className="!w-auto flex-1 !text-xs !py-1.5 !px-2"
                 />
               )}

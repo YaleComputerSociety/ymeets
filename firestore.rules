@@ -2,14 +2,21 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-      match /emails/{docId} {
-        allow read: if true;
-        allow write: if false;       // TEMP while importing, then lock down
+      // Signed in with a real (Google) account, not as an anonymous guest
+      function isRealAccount() {
+          return request.auth != null
+              && request.auth.token.firebase.sign_in_provider != 'anonymous';
       }
 
+      // Invite autocomplete. Only real accounts can download the address list.
+      match /emails/{docId} {
+        allow read: if isRealAccount();
+        allow write: if false;
+      }
 
-          match /users/{userID} {
-          allow read, write: if true;
+      // The app only ever reads and writes the signed-in user's own doc
+      match /users/{userID} {
+          allow read, write: if request.auth != null && request.auth.uid == userID;
       }
 
       match /events/{eventID} {
@@ -35,7 +42,10 @@ service cloud.firestore {
           allow delete: if request.auth != null
               && request.auth.uid == resource.data.details.adminAccountId; // must be creator
 
-          allow read: if true; // anyone (even users before they log in) can read
+          // Anyone with the code can open an event (even before logging in), but nobody can list
+          // all events, so codes can't be discovered
+          allow get: if true;
+          allow list: if false;
           allow create: if (request.auth != null
               && request.auth.uid == request.resource.data.details.adminAccountId
               && !isLite(request.resource.data)
@@ -51,15 +61,12 @@ service cloud.firestore {
               // Nested 'details' fields protection
               && !(request.resource.data.details.diff(resource.data.details).affectedKeys().hasAny(['adminAccountId', 'mode']));
 
-          // Any other user can update with restrictions on protected fields
-          allow update: if request.auth != null
-              // Protected fields for non-creators (cannot update 'publicId', 'adminAccountId', etc.)
-              && !(request.resource.data.diff(resource.data).affectedKeys().hasAny(['publicId', 'expireAt']))
-              // Nested 'details' fields protection for non-creators
-              && !(request.resource.data.details.diff(resource.data.details).affectedKeys().hasAny(['adminAccountId', 'plausibleLocations', 'zoomLink', 'mode']))
-              // Lite events are read-only, except Google users being added to the participants list when they respond
-              && (!isLite(resource.data)
-                  || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['participants']));
+          // Anyone else can only add themselves to the participants list when they respond (full and
+          // lite events). Re-saving when already listed is a no-op, which the set comparison allows.
+          allow update: if isRealAccount()
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['participants'])
+              && request.resource.data.participants.toSet()
+                  == resource.data.participants.toSet().union([request.auth.uid].toSet());
 
         // Participants subcollection
         match /participants/{userId} {
@@ -73,7 +80,16 @@ service cloud.firestore {
               }
 
               allow read: if true; // anyone can read
-              allow create: if request.auth != null && expiryMatchesEvent(); // logged-in users can create
+              allow create: if request.auth != null
+                  && expiryMatchesEvent()
+                  && (
+                      // Google users create their own row, keyed by their uid
+                      (userId == request.auth.uid
+                          && request.resource.data.get('accountId', '') == request.auth.uid)
+                      // Guest rows aren't tied to an account and are keyed by the guest's name
+                      || (request.resource.data.get('accountId', '') == ''
+                          && userId == request.resource.data.get('name', null))
+                  );
 
 							// Only the admin can delete (use get to retrieve parent doc)
               allow delete: if request.auth.uid == get(/databases/$(database)/documents/events/$(eventID)).data.details.adminAccountId

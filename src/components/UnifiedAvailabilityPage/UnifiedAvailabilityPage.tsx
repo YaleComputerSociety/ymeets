@@ -162,7 +162,6 @@ export default function UnifiedAvailabilityPage() {
           getWorkingEvent().details.adminAccountId,
           getAccountId(),
           getAccountName(),
-          getWorkingEvent().details.name,
           eventId
         );
         notifiedEventsThisSession.add(eventId);
@@ -432,7 +431,6 @@ export default function UnifiedAvailabilityPage() {
         getWorkingEvent().details.adminAccountId,
         getAccountId(),
         getAccountName(),
-        getWorkingEvent().details.name,
         eventId
       );
       notifiedEventsThisSession.add(eventId);

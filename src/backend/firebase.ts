@@ -1,7 +1,8 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { connectAuthEmulator, getAuth } from 'firebase/auth';
 import { getAnalytics, isSupported } from 'firebase/analytics';
-import { getFirestore } from 'firebase/firestore';
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
+import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
 
 const firebaseConfig = {
   apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
@@ -35,5 +36,14 @@ if (
 }
 
 const db = getFirestore(app);
+
+// Opt-in for local testing: with REACT_APP_USE_EMULATOR=true, auth, Firestore and Cloud
+// Functions go to the emulators from `firebase emulators:start` (ports in firebase.json)
+// instead of production. The functions emulator logs emails instead of sending them.
+if (process.env.REACT_APP_USE_EMULATOR === 'true') {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  connectFunctionsEmulator(getFunctions(app), '127.0.0.1', 5001);
+}
 
 export { auth, db };
