@@ -2,7 +2,6 @@
 jest.mock('./firebase', () => ({ __esmodule: true }));
 
 import * as events from './events';
-import type { Event } from '../types';
 
 beforeEach(() => {
   // Defensive setter to avoid singleton-module shenanigans.
@@ -15,15 +14,40 @@ beforeEach(() => {
       adminName: 'string',
       description: 'description',
       adminAccountId: 'WJCCE0YA2fY5gpPxG58l8Ax3T9m2',
-      dates: [],
-      startTime: new Date(), // minutes; min: 0, max 24*60 = 1440
-      endTime: new Date(), // minutes; min: 0, max 24*60 = 1440
+      dates: [
+        new Date('2000-01-01Z'),
+        new Date('2000-01-02Z'),
+        new Date('2000-01-03Z'),
+      ],
+      startTime: new Date('2000-01-01T01:30Z'),
+      endTime: new Date('2000-01-01T02:15Z'),
       plausibleLocations: ['HH17', 'Sterling'],
       timeZone: 'America/New_York',
-      participants: [],
-      dateCreated: new Date(),
+      dateCreated: new Date('2000-01-01T12:00Z'),
+      participants: ['a', 'b', 'c'],
     },
-    participants: [],
+    participants: [
+      {
+        name: 'a',
+        accountId: 'b',
+        availability: [
+          [true, false, true],
+          [false, true, false],
+          [true, false, true],
+        ],
+        location: ['HH17'],
+      },
+      {
+        name: 'c',
+        accountId: '', // Logged-out user
+        availability: [
+          [true, false, true],
+          [false, true, false],
+          [true, false, true],
+        ],
+        location: ['HH17'],
+      },
+    ],
   });
 });
 
@@ -58,7 +82,7 @@ describe('isLiteEvent', () => {
 
   it.each([
     [false, 'full'],
-    [true, 'lite']
+    [true, 'lite'],
   ] as const)('returns %p for mode %p', (expecting, mode) => {
     events.getWorkingEvent().details.mode = mode;
     expect(events.isLiteEvent()).toBe(expecting);
@@ -74,5 +98,21 @@ describe('getExpireAt', () => {
     const date = new Date();
     events.getWorkingEvent().expireAt = date;
     expect(events.getExpireAt()).toStrictEqual(date);
+  });
+});
+
+// This function is marked as internal use but is actually exported. If it's fixed to no longer be
+// exported, this test is safe to remove, but the function is part of the API until then.
+describe('getParticipantIndex', () => {
+  it('returns the index of matching logged-in account IDs', () => {
+    expect(events.getParticipantIndex('', 'b')).toBe(0);
+  });
+
+  it('returns the index of matching logged-out name', () => {
+    expect(events.getParticipantIndex('c', '')).toBe(1);
+  });
+
+  it('returns undefined for missing participants', () => {
+    expect(events.getParticipantIndex('x', 'y')).toBeUndefined();
   });
 });
