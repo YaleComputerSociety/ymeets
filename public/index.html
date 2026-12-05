@@ -31,6 +31,21 @@
       Learn how to configure a non-root public URL by running `npm run build`.
     -->
     <title>ymeets - Group scheduling, without the back-and-forth</title>
+    <script>
+      // Apply the saved theme before the app loads, so there is no flash of
+      // the wrong theme. Mirrors applyTheme/readSavedTheme in ThemeContext.tsx.
+      (function () {
+        var theme = 'dark';
+        try {
+          var saved =
+            localStorage.getItem('ymeets-theme') || localStorage.getItem('theme');
+          if (saved === 'light' || saved === 'dark') theme = saved;
+        } catch (e) {}
+        var root = document.documentElement;
+        root.classList.add(theme);
+        root.setAttribute('data-theme', theme);
+      })();
+    </script>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>

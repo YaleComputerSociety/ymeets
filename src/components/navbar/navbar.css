@@ -1,0 +1,136 @@
+/*
+ * y/cs shared navigation: the pieces Tailwind utilities don't express well.
+ * Sizes and Yalemoji layering follow Yalies' reference
+ * (profilebutton.module.scss, appsdropdown.module.scss on yav/glance-moji).
+ */
+
+/* --- Dropdowns (apps launcher, profile menu) ----------------------------- */
+
+.nav-dropdown {
+  animation: nav_dropdown_expand 0.18s ease-out;
+}
+
+.nav-dropdown.closing {
+  animation: nav_dropdown_collapse 0.18s ease-in forwards;
+  pointer-events: none;
+}
+
+@keyframes nav_dropdown_expand {
+  from {
+    max-height: 0;
+    opacity: 0;
+  }
+  to {
+    max-height: 560px;
+    opacity: 1;
+  }
+}
+
+@keyframes nav_dropdown_collapse {
+  from {
+    max-height: 560px;
+    opacity: 1;
+  }
+  to {
+    max-height: 0;
+    opacity: 0;
+  }
+}
+
+/* --- Nine-dot app launcher ----------------------------------------------- */
+
+.waffle {
+  display: grid;
+  grid-template-columns: repeat(3, 4px);
+  grid-template-rows: repeat(3, 4px);
+  gap: 4px;
+}
+
+.waffle > span {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+/* --- Profile button and Yalemoji identity header ------------------------ */
+
+/*
+ * Yalemoji has two layers: a transparent foreground PNG and a custom
+ * background. They're rendered separately: the background as the element's
+ * background-image, the PNG as an <img> on top of it.
+ */
+.profile_button {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  overflow: hidden;
+  background-size: 38px 38px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.button_avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.identity_header {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 108px;
+  padding: 0.7rem 1rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  /* Yalemoji SVG backgrounds use preserveAspectRatio="none": keep the tile square. */
+  background-size: 220px 220px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.identity_header.has_avatar {
+  padding: 2px 1rem;
+}
+
+.header_avatar {
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+}
+
+.header_edit_icon {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+  transition: filter 0.12s ease;
+}
+
+.header_edit:hover .header_edit_icon,
+.header_edit:focus-visible .header_edit_icon {
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+}
+
+/* Mobile: the menu spans the screen and the identity header grows. */
+@media (max-width: 639px) {
+  .identity_header {
+    min-height: 168px;
+  }
+
+  .header_avatar {
+    width: 104px;
+    height: 104px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-dropdown,
+  .nav-dropdown.closing {
+    animation: none;
+  }
+
+  .create_yalemoji {
+    transition: none;
+  }
+}

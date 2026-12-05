@@ -1,6 +1,6 @@
 import Favicon from 'react-favicon';
 
-export default function CalendarIcon() {
+export default function CalendarIcon({ size = 45 }: { size?: number }) {
   const weekdays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
   const currDate = new Date(Date.now());
   const currWeekDay = weekdays[currDate.getDay()];
@@ -8,8 +8,8 @@ export default function CalendarIcon() {
   return (
     <div className="flex flex-row items-center">
       <svg
-        width="45"
-        height="45"
+        width={size}
+        height={size}
         viewBox="0 0 150 185"
         fill="rgba(30, 30, 30, 0.15)"
         xmlns="http://www.w3.org/2000/svg"
