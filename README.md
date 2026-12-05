@@ -116,5 +116,18 @@ firebase deploy --only functions
 - Functions require Node 22. Ensure you're using the correct version (e.g., via `nvm use 22`).
 - Secrets (like `RESEND_API_KEY`) are managed via Firebase and not stored in the repo.
 
+## Yalemoji avatars
+
+The navbar shows the signed-in person's [Yalemoji](https://www.yalemoji.com) through the `getMyYalemoji` callable function. It reads the verified @yale.edu email from the Firebase ID token, looks up the NetID in the Yalies directory, then asks Yalemoji for the avatar. Both keys stay on the server. Never put them in a `REACT_APP_` variable or in frontend code.
+
+```bash
+firebase functions:secrets:set YALEMOJI_API_KEY   # ymeets' key from the y/cs Yalemoji API-key table
+firebase functions:secrets:set YALIES_API_KEY     # a Yalies API key, used for the email -> NetID lookup
+```
+
+`YALEMOJI_API_URL` (default `https://www.yalemoji.com`) and `YALIES_API_URL` (default `https://api.yalies.io`) can be set as env vars to point at local fakes. Plain `http://localhost` is accepted only when `NODE_ENV=development`. If either key is missing or either service is down, the navbar falls back to initials and the rest of ymeets is unaffected.
+
+Run the function tests with `npm test` in `functions/`.
+
 
 

@@ -9,40 +9,61 @@ import {
 
 // credit to the YaleIMs team
 
+export type Theme = 'light' | 'dark';
+
+/** Namespaced per the y/cs navigation spec; `theme` is the pre-namespace key. */
+export const THEME_STORAGE_KEY = 'ymeets-theme';
+const LEGACY_THEME_STORAGE_KEY = 'theme';
+const DEFAULT_THEME: Theme = 'dark';
+
 type ThemeContextType = {
-  theme: string;
+  theme: Theme;
   toggleTheme: () => void;
 };
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-export const ThemeProvider: FC<{ children: ReactNode }> = ({
-  children,
-}) => {
-  const [theme, setTheme] = useState<string>('light'); // Default to light during SSR
+function isTheme(value: unknown): value is Theme {
+  return value === 'light' || value === 'dark';
+}
 
-  // On first load, synchronize with localStorage or system preference
+/** The saved theme, else the legacy key's, else dark. */
+export function readSavedTheme(): Theme {
+  try {
+    const saved =
+      window.localStorage.getItem(THEME_STORAGE_KEY) ??
+      window.localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
+    return isTheme(saved) ? saved : DEFAULT_THEME;
+  } catch {
+    return DEFAULT_THEME;
+  }
+}
+
+/**
+ * Puts `theme` on <html>: the `dark`/`light` class Tailwind keys off, and
+ * `data-theme`, which y/cs components (YalemojiLink) observe.
+ * public/index.html does the same before the bundle loads, so there's no flash.
+ */
+export function applyTheme(theme: Theme) {
+  const root = document.documentElement;
+  root.classList.remove(theme === 'dark' ? 'light' : 'dark');
+  root.classList.add(theme);
+  root.dataset.theme = theme;
+}
+
+export const ThemeProvider: FC<{ children: ReactNode }> = ({ children }) => {
+  const [theme, setTheme] = useState<Theme>(() => {
+    const current = document.documentElement.dataset.theme;
+    return isTheme(current) ? current : readSavedTheme();
+  });
+
   useEffect(() => {
-    const savedTheme = localStorage.getItem('theme');
-
-    // Use saved theme if available, else fall back to dark mode
-    const initialTheme = savedTheme || 'dark';
-
-    setTheme(initialTheme);
-
-    // Ensure <html> has the correct class on first render
-    const root = document.documentElement;
-    root.classList.add(initialTheme);
-  }, []);
-
-  // Update the theme class on the <html> element and save to localStorage
-  useEffect(() => {
-    const root = document.documentElement;
-    const oldTheme = theme === 'light' ? 'dark' : 'light';
-
-    root.classList.remove(oldTheme); // Remove the old theme
-    root.classList.add(theme); // Add the new theme
-    localStorage.setItem('theme', theme); // Persist the new theme
+    applyTheme(theme);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      /* Storage may be disabled; the theme still applies for this visit. */
+    }
   }, [theme]);
 
   const toggleTheme = () => {

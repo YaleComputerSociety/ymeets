@@ -17,6 +17,7 @@ import {
 import { auth, db } from './firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { useGoogleCalendar } from './useGoogleCalService';
+import { clearYalemojiCache } from './yalemojiCache';
 
 // Split into two separate contexts - one for Firebase Auth, one for Google APIs
 interface AuthContextType {
@@ -105,6 +106,9 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
 
   // Sign out from Firebase
   const logout = async (): Promise<void> => {
+    // Forget this account's Yalemoji so the next person on this browser
+    // never sees it, even briefly.
+    clearYalemojiCache();
     try {
       await signOut(auth);
       disconnect();
