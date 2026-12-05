@@ -32,7 +32,9 @@
     "eject": "react-scripts eject",
     "deploy": "npm run build && firebase deploy --only hosting",
     "lint": "oxlint",
-    "typeCheck": "tsc --noEmit"
+    "typeCheck": "tsc --noEmit",
+    "test:rules": "firebase emulators:exec --config firebase.test.json --project demo-ymeets --only firestore \"node --test rules-tests/*.test.mjs\"",
+    "test:functions": "npm --prefix functions run build && firebase emulators:exec --config firebase.test.json --project demo-ymeets --only auth,firestore,functions \"node --test functions-tests/*.test.mjs\""
   },
   "browserslist": {
     "production": [
@@ -47,12 +49,14 @@
     ]
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^2.0.7",
     "@types/gapi": "^0.0.47",
     "@types/gapi.client": "^1.0.8",
     "@types/gapi.client.calendar": "^3.0.12",
     "@types/luxon": "^3.4.2",
     "@types/react": "^18.3.7",
     "@types/react-dom": "^18.3.0",
+    "firebase-tools": "15.36.0",
     "oxlint": "^1.94.0",
     "prettier": "^3.3.3",
     "tailwind-scrollbar": "^3.1.0",

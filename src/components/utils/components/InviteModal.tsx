@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import { db } from '../../../backend/firebase';
-import { sendInvitationEmail } from '../../../emails/sendEmailHelpers';
+import { sendInvitationEmails } from '../../../emails/sendEmailHelpers';
 import { IconX, IconUsers, IconSend, IconCheck } from '@tabler/icons-react';
 
 // Trie data structure for efficient email prefix search
@@ -52,16 +52,12 @@ interface InviteModalProps {
   isOpen: boolean;
   onClose: () => void;
   eventCode: string;
-  eventTitle: string;
-  senderName: string;
 }
 
 export default function InviteModal({
   isOpen,
   onClose,
   eventCode,
-  eventTitle,
-  senderName,
 }: InviteModalProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
@@ -142,15 +138,7 @@ export default function InviteModal({
     setIsSending(true);
 
     try {
-      await Promise.all(
-        invites.map((email) =>
-          sendInvitationEmail(email, {
-            eventCode,
-            eventTitle,
-            senderName,
-          })
-        )
-      );
+      await sendInvitationEmails(eventCode, invites);
       setSendSuccess(true);
       setInvites([]);
       setTimeout(() => {
@@ -158,6 +146,10 @@ export default function InviteModal({
       }, 1500);
     } catch (error) {
       console.error('Error sending invites:', error);
+      // The server explains limits (e.g. too many recipients), so show its message
+      const message =
+        error instanceof Error ? error.message : 'Failed to send invites.';
+      alert(message);
     } finally {
       setIsSending(false);
     }
