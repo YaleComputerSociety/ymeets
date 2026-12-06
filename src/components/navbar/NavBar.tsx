@@ -66,7 +66,6 @@ export default function NavBar() {
         <div className="mx-auto flex h-[58px] w-full items-center justify-between px-4">
           <NavLogo />
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <AppsDropdown />
             <button
               type="button"
               onClick={toggleTheme}
@@ -77,6 +76,7 @@ export default function NavBar() {
             >
               {dark ? <IconMoonFilled size={22} /> : <IconSun size={22} />}
             </button>
+            <AppsDropdown />
             <ProfileButton onOpenTutorial={() => setTutorial(true)} />
           </div>
         </div>
