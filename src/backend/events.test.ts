@@ -24,55 +24,64 @@ beforeEach(() => {
       plausibleLocations: ['HH17', 'Sterling'],
       timeZone: 'America/New_York',
       dateCreated: new Date('2000-01-01T12:00Z'),
-      participants: ['a', 'b', 'c'],
+      // Undocumented but expected that this matches participants[i].accountId
+      participants: ['a', 'b', ''],
     },
     participants: [
       {
         name: 'a',
-        accountId: 'b',
+        accountId: 'A',
         availability: [
           [true, false, true],
           [false, true, false],
           [true, false, true],
         ],
         location: ['HH17'],
+      },
+      {
+        name: 'b',
+        accountId: 'B',
+        availability: [
+          [false, false, false],
+          [true, true, true],
+          [false, false, false],
+        ],
+        location: ['Sterling'],
       },
       {
         name: 'c',
         accountId: '', // Logged-out user
         availability: [
-          [true, false, true],
           [false, true, false],
           [true, false, true],
+          [false, true, false],
         ],
-        location: ['HH17'],
+        location: [],
       },
     ],
   });
 });
 
-describe('(get|set)WorkingEvent', () => {
-  it('accurately gets and sets the working event', () => {
-    const newEvent = {
-      publicId: 'CDCD',
-      details: {
-        name: 'new name',
-        adminName: 'new admin name',
-        description: 'new description',
-        adminAccountId: 'new admin account id',
-        dates: [],
-        startTime: new Date(), // minutes; min: 0, max 24*60 = 1440
-        endTime: new Date(), // minutes; min: 0, max 24*60 = 1440
-        plausibleLocations: ['WLH'],
-        timeZone: 'America/Chicago',
-        participants: [],
-        dateCreated: new Date(),
-      },
+test('getWorkingEvent and setWorkingEvent round-trip correctly', () => {
+  const newEvent = {
+    publicId: 'CDCD',
+    details: {
+      name: 'new name',
+      adminName: 'new admin name',
+      description: 'new description',
+      adminAccountId: 'new admin account id',
+      dates: [],
+      startTime: new Date(), // minutes; min: 0, max 24*60 = 1440
+      endTime: new Date(), // minutes; min: 0, max 24*60 = 1440
+      plausibleLocations: ['WLH'],
+      timeZone: 'America/Chicago',
       participants: [],
-    };
-    events.setWorkingEvent(newEvent);
-    expect(events.getWorkingEvent()).toStrictEqual(newEvent);
-  });
+      dateCreated: new Date(),
+    },
+    participants: [],
+  };
+  events.setWorkingEvent(newEvent);
+  expect(events.getWorkingEvent()).toStrictEqual(newEvent);
 });
 
 describe('isLiteEvent', () => {
@@ -105,14 +114,102 @@ describe('getExpireAt', () => {
 // exported, this test is safe to remove, but the function is part of the API until then.
 describe('getParticipantIndex', () => {
   it('returns the index of matching logged-in account IDs', () => {
-    expect(events.getParticipantIndex('', 'b')).toBe(0);
+    expect(events.getParticipantIndex('', 'A')).toBe(0);
+  });
+
+  it('prioritizes account ID above account names', () => {
+    expect(events.getParticipantIndex('a', 'B')).toBe(1);
   });
 
   it('returns the index of matching logged-out name', () => {
-    expect(events.getParticipantIndex('c', '')).toBe(1);
+    expect(events.getParticipantIndex('c', '')).toBe(2);
   });
 
   it('returns undefined for missing participants', () => {
     expect(events.getParticipantIndex('x', 'y')).toBeUndefined();
   });
+});
+
+test('getEventName returns the event name', () => {
+  expect(events.getEventName()).toBe('name');
+});
+
+test('getEventDescription returns the description', () => {
+  expect(events.getEventDescription()).toBe('description');
+});
+
+describe('getAvailabilityByName', () => {
+  it('returns the matching availablity', () => {
+    const a = events.getAvailabilityByName('a');
+    expect(a).toStrictEqual([
+      [true, false, true],
+      [false, true, false],
+      [true, false, true],
+    ]);
+    const b = events.getAvailabilityByName('b');
+    expect(b).toStrictEqual([
+      [false, false, false],
+      [true, true, true],
+      [false, false, false],
+    ]);
+    const c = events.getAvailabilityByName('c');
+    expect(c).toStrictEqual([
+      [false, true, false],
+      [true, false, true],
+      [false, true, false]
+    ]);
+  });
+
+  it('returns undefined for missing IDs', () => {
+    expect(events.getAvailabilityByName('d')).toBeUndefined();
+  });
+});
+
+describe('getAvailalibilityByAccountId', () => {
+  it('returns the matching availability', () => {
+    const a = events.getAvailabilityByAccountId('A');
+    expect(a).toStrictEqual([
+      [true, false, true],
+      [false, true, false],
+      [true, false, true],
+    ]);
+    const b = events.getAvailabilityByAccountId('B');
+    expect(b).toStrictEqual([
+      [false, false, false],
+      [true, true, true],
+      [false, false, false],
+    ]);
+  });
+
+  it('returns undefined for missing names', () => {
+    expect(events.getAvailabilityByAccountId('a')).toBeUndefined();
+  });
+});
+
+test('getAllAvailabilitiesNames returns all participant names', () => {
+  expect(events.getAllAvailabilitiesNames()).toStrictEqual(['a', 'b', 'c']);
+});
+
+test('getAllAvailabilitiesIDs returns participants fields', () => {
+  expect(events.getAllAvailabilitiesIDs()).toStrictEqual(['a', 'b', '']);
+});
+
+test('getAllAvailabilities returns all availability arrays', () => {
+  expect(events.getAllAvailabilities()).toStrictEqual([
+    [
+      [true, false, true],
+      [false, true, false],
+      [true, false, true],
+    ],
+    [
+      [false, false, false],
+      [true, true, true],
+      [false, false, false],
+    ],
+    [
+      [false, true, false],
+      [true, false, true],
+      [false, true, false],
+    ]
+  ]);
 });
